@@ -72,7 +72,7 @@ const LABELS = {
   automations: "Automatiseringer",
   entities: "Entiteter",
   ovens: "Ovner",
-  media_player: "Mediespiller",
+  media_player: "TV / mediespiller",
 };
 
 function entityList(value) {
@@ -473,33 +473,51 @@ class GlowClimateCard extends HTMLElement {
   _mediaBlock() {
     const entityId = this._config.media_player;
     const stateObj = entityId && this._hass.states[entityId];
-    if (!stateObj || stateObj.state !== "playing") return null;
+    if (!stateObj || !["on", "playing", "paused", "idle", "buffering"].includes(stateObj.state)) return null;
     const block = document.createElement("div");
     block.className = "media";
+    const head = document.createElement("div");
+    head.className = "media-head";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "media-icon";
+    button.setAttribute("aria-label", "Åpne TV-meny");
+    const icon = document.createElement("ha-icon");
+    icon.icon = stateObj.state === "playing" ? "mdi:television-play" : "mdi:television";
+    button.append(icon);
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this._moreInfo(entityId);
+    });
     const title = document.createElement("div");
     title.className = "media-title";
-    const song = stateObj.attributes.media_title || "Ukjent spor";
+    const song = stateObj.attributes.media_title;
     const artist = stateObj.attributes.media_artist;
-    title.textContent = artist ? `${artist} — ${song}` : song;
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.className = "vol-slider";
-    slider.min = "0";
-    slider.max = "1";
-    slider.step = "0.01";
-    const level = Number(stateObj.attributes.volume_level ?? 0.3);
-    slider.value = String(level);
-    slider.setAttribute("aria-label", "Volum");
-    const paint = () => block.style.setProperty("--vol", `${Number(slider.value) * 100}%`);
-    paint();
-    slider.addEventListener("input", paint);
-    slider.addEventListener("change", () => {
-      this._hass.callService("media_player", "volume_set", {
-        entity_id: entityId,
-        volume_level: Number(slider.value),
+    const source = stateObj.attributes.app_name || stateObj.attributes.source;
+    title.textContent = song ? (artist ? `${artist} — ${song}` : song) : source || stateObj.attributes.friendly_name || "TV";
+    head.append(button, title);
+    block.append(head);
+    const level = Number(stateObj.attributes.volume_level);
+    if (Number.isFinite(level)) {
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.className = "vol-slider";
+      slider.min = "0";
+      slider.max = "1";
+      slider.step = "0.01";
+      slider.value = String(level);
+      slider.setAttribute("aria-label", "Volum");
+      const paint = () => block.style.setProperty("--vol", `${Number(slider.value) * 100}%`);
+      paint();
+      slider.addEventListener("input", paint);
+      slider.addEventListener("change", () => {
+        this._hass.callService("media_player", "volume_set", {
+          entity_id: entityId,
+          volume_level: Number(slider.value),
+        });
       });
-    });
-    block.append(title, slider);
+      block.append(slider);
+    }
     return block;
   }
 
@@ -684,7 +702,26 @@ ha-icon.active { color: var(--state-icon-active-color, var(--state-light-active-
 .oven-icon.on { color: var(--state-climate-heat-color, #e39a45); }
 .oven-icon.cool { color: var(--state-climate-cool-color, #039be5); }
 .media { margin-top: 6px; }
-.media-title { font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
+.media-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.media-icon {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-text-color);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+.media-title { font-size: 0.95rem; font-weight: 600; line-height: 1.3; min-width: 0; }
 .vol-slider {
   -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; margin-top: 10px;
   background: linear-gradient(to right, var(--primary-color, #4f8cff) var(--vol, 30%), var(--divider-color, #4a4a50) var(--vol, 30%));

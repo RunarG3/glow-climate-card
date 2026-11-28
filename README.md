@@ -53,4 +53,4 @@ media_player: media_player.stue
 | `automations` | Bryteren øverst slår alle av eller på. |
 | `entities` | Lys, persienner og andre enheter på kortet. |
 | `ovens` | Ovner. Navnet vises, ikonet slår av og på. |
-| `media_player` | Valgfri. Viser sang og volum bare mens den spiller. |
+| `media_player` | Valgfri TV eller mediespiller. Vises når den er på, med det som spilles eller kilden, volum, og et ikon som åpner TV-menyen. |
