@@ -553,15 +553,15 @@ const CARD_STYLE = `
 }
 .glow-shell.motion {
   box-shadow:
-    0 0 0 1.5px rgba(226, 168, 42, 0.95),
-    0 8px 18px 0 rgba(214, 150, 28, 0.28),
-    0 0 22px 1px rgba(245, 196, 72, 0.42);
+    0 0 0 2px rgba(226, 168, 42, 0.95),
+    0 0 28px 10px rgba(245, 198, 70, 0.72),
+    0 0 64px 22px rgba(245, 186, 40, 0.42);
 }
 .glow-shell.alarm {
   box-shadow:
-    0 0 0 1.5px rgba(214, 64, 54, 0.95),
-    0 8px 18px 0 rgba(180, 40, 36, 0.28),
-    0 0 22px 1px rgba(226, 72, 64, 0.4);
+    0 0 0 2px rgba(214, 64, 54, 0.95),
+    0 0 28px 10px rgba(226, 72, 64, 0.62),
+    0 0 64px 22px rgba(200, 40, 36, 0.38);
 }
 ha-card {
   position: relative;
@@ -575,6 +575,28 @@ ha-card {
     var(--ha-card-background, var(--card-background-color, transparent))
   ) !important;
   box-shadow: var(--ha-card-box-shadow, none) !important;
+}
+.glow-shell.motion ha-card {
+  background-color: #f6e4a4 !important;
+  background-image: none !important;
+  color: #241e12;
+  border: 1px solid #e2b03a;
+  --primary-text-color: #241e12;
+  --secondary-text-color: #6b5e45;
+  --primary-background-color: #f6e4a4;
+  --ha-card-background: #f6e4a4;
+  --card-background-color: #f6e4a4;
+}
+.glow-shell.alarm ha-card {
+  background-color: #f8d4d0 !important;
+  background-image: none !important;
+  color: #2a1210;
+  border: 1px solid #e06a60;
+  --primary-text-color: #2a1210;
+  --secondary-text-color: #7a403c;
+  --primary-background-color: #f8d4d0;
+  --ha-card-background: #f8d4d0;
+  --card-background-color: #f8d4d0;
 }
 .header, .auto, .row, .scale {
   display: flex;
