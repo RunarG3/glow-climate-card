@@ -60,6 +60,7 @@ const SCHEMA = [
     },
   },
   { name: "media_player", selector: { entity: { filter: [{ domain: "media_player" }] } } },
+  { name: "tv", selector: { entity: { filter: [{ domain: "media_player" }] } } },
 ];
 
 const LABELS = {
@@ -72,7 +73,8 @@ const LABELS = {
   automations: "Automatiseringer",
   entities: "Entiteter",
   ovens: "Ovner",
-  media_player: "TV / mediespiller",
+  media_player: "Mediespiller",
+  tv: "TV",
 };
 
 function entityList(value) {
@@ -126,7 +128,7 @@ class GlowClimateCard extends HTMLElement {
     this._hass = hass;
     if (!this._config) return;
     const active = (this.shadowRoot && this.shadowRoot.activeElement) || document.activeElement;
-    if ((this._slider && active === this._slider) || (this._volume && active === this._volume)) {
+    if ((this._slider && active === this._slider) || (this._volume && active === this._volume) || (this._tvVolume && active === this._tvVolume)) {
       this._updateHeader();
       this._updateEntities();
       this._updateOvens();
@@ -240,10 +242,12 @@ class GlowClimateCard extends HTMLElement {
 
     const ovens = document.createElement("div");
     ovens.className = "ovens";
-    const media = this._mediaBlock();
+    const media = this._musicBlock();
+    const tv = this._tvBlock();
 
     root.append(header, list, ovens);
     if (media) root.append(media);
+    if (tv) root.append(tv);
     if (sliderBlock) root.append(sliderBlock);
     shell.append(root);
     const shadow = this._shadow();
@@ -261,6 +265,7 @@ class GlowClimateCard extends HTMLElement {
     this._setpoint = setpoint;
     this._sliderBlock = sliderBlock;
     this._volume = media ? media.querySelector("input") : null;
+    this._tvVolume = tv ? tv.querySelector("input") : null;
     this._updateHeader();
     this._updateEntities();
     this._updateOvens();
@@ -291,6 +296,7 @@ class GlowClimateCard extends HTMLElement {
     shadow.append(card);
     this._slider = null;
     this._volume = null;
+    this._tvVolume = null;
   }
 
   _updateHeader() {
@@ -324,7 +330,7 @@ class GlowClimateCard extends HTMLElement {
     if (!this._list) return;
     this._list.replaceChildren();
     for (const entityId of entityList(this._config.entities)) {
-      if (entityId === this._config.entity || entityId === this._config.media_player) continue;
+      if (entityId === this._config.entity || entityId === this._config.media_player || entityId === this._config.tv) continue;
       if (this._ovenIds().includes(entityId)) continue;
       const stateObj = this._hass.states[entityId];
       this._list.append(this._entityRow(entityId, stateObj));
@@ -470,8 +476,24 @@ class GlowClimateCard extends HTMLElement {
     return on ? "mdi:radiator" : "mdi:radiator-off";
   }
 
-  _mediaBlock() {
+  _musicBlock() {
     const entityId = this._config.media_player;
+    const stateObj = entityId && this._hass.states[entityId];
+    if (!stateObj || stateObj.state !== "playing") return null;
+    const block = document.createElement("div");
+    block.className = "media";
+    const title = document.createElement("div");
+    title.className = "media-title";
+    const song = stateObj.attributes.media_title || "Ukjent spor";
+    const artist = stateObj.attributes.media_artist;
+    title.textContent = artist ? `${artist} — ${song}` : song;
+    block.append(title);
+    this._volumeSlider(block, entityId, stateObj);
+    return block;
+  }
+
+  _tvBlock() {
+    const entityId = this._config.tv;
     const stateObj = entityId && this._hass.states[entityId];
     if (!stateObj || !["on", "playing", "paused", "idle", "buffering"].includes(stateObj.state)) return null;
     const block = document.createElement("div");
@@ -497,28 +519,31 @@ class GlowClimateCard extends HTMLElement {
     title.textContent = song ? (artist ? `${artist} — ${song}` : song) : source || stateObj.attributes.friendly_name || "TV";
     head.append(button, title);
     block.append(head);
-    const level = Number(stateObj.attributes.volume_level);
-    if (Number.isFinite(level)) {
-      const slider = document.createElement("input");
-      slider.type = "range";
-      slider.className = "vol-slider";
-      slider.min = "0";
-      slider.max = "1";
-      slider.step = "0.01";
-      slider.value = String(level);
-      slider.setAttribute("aria-label", "Volum");
-      const paint = () => block.style.setProperty("--vol", `${Number(slider.value) * 100}%`);
-      paint();
-      slider.addEventListener("input", paint);
-      slider.addEventListener("change", () => {
-        this._hass.callService("media_player", "volume_set", {
-          entity_id: entityId,
-          volume_level: Number(slider.value),
-        });
-      });
-      block.append(slider);
-    }
+    this._volumeSlider(block, entityId, stateObj);
     return block;
+  }
+
+  _volumeSlider(block, entityId, stateObj) {
+    const level = Number(stateObj.attributes.volume_level);
+    if (!Number.isFinite(level)) return;
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.className = "vol-slider";
+    slider.min = "0";
+    slider.max = "1";
+    slider.step = "0.01";
+    slider.value = String(level);
+    slider.setAttribute("aria-label", "Volum");
+    const paint = () => block.style.setProperty("--vol", `${Number(slider.value) * 100}%`);
+    paint();
+    slider.addEventListener("input", paint);
+    slider.addEventListener("change", () => {
+      this._hass.callService("media_player", "volume_set", {
+        entity_id: entityId,
+        volume_level: Number(slider.value),
+      });
+    });
+    block.append(slider);
   }
 
   _toggleOven(entityId) {

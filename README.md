@@ -42,6 +42,7 @@ entities:
 ovens:
   - climate.stue_panelovn
 media_player: media_player.stue
+tv: media_player.tv
 ```
 
 | Felt | Betydning |
@@ -53,4 +54,5 @@ media_player: media_player.stue
 | `automations` | Bryteren øverst slår alle av eller på. |
 | `entities` | Lys, persienner og andre enheter på kortet. |
 | `ovens` | Ovner. Navnet vises, ikonet slår av og på. |
-| `media_player` | Valgfri TV eller mediespiller. Vises når den er på, med det som spilles eller kilden, volum, og et ikon som åpner TV-menyen. |
+| `media_player` | Valgfri musikkspiller. Viser sang og volum bare mens den spiller. |
+| `tv` | Valgfri TV. Vises når den er på, med det som spilles eller kilden, volum, og et ikon som åpner TV-menyen. |
