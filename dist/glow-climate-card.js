@@ -551,51 +551,34 @@ const CARD_STYLE = `
   border-radius: var(--ha-card-border-radius, var(--ha-border-radius, 12px));
   background: transparent;
 }
-.glow-shell.motion {
-  box-shadow:
-    0 0 18px 4px rgba(254, 188, 29, 0.35),
-    0 12px 26px 0 rgba(222, 190, 120, 0.4);
-}
+.glow-shell.motion,
 .glow-shell.alarm {
-  box-shadow:
-    0 0 0 2px rgba(214, 64, 54, 0.95),
-    0 0 28px 10px rgba(226, 72, 64, 0.62),
-    0 0 64px 22px rgba(200, 40, 36, 0.38);
+  box-shadow: none;
 }
 ha-card {
   position: relative;
   z-index: 1;
   padding: 12px 16px 14px;
   color: var(--primary-text-color);
-  border-radius: var(--ha-card-border-radius, var(--ha-border-radius, 12px));
-  background-color: var(--primary-background-color, Canvas) !important;
-  background-image: linear-gradient(
-    var(--ha-card-background, var(--card-background-color, transparent)),
-    var(--ha-card-background, var(--card-background-color, transparent))
-  ) !important;
-  box-shadow: var(--ha-card-box-shadow, none) !important;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color, Canvas))) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18) !important;
+  transition: all 0.3s ease;
 }
 .glow-shell.motion ha-card {
-  background-color: #fbecc2 !important;
-  background-image: none !important;
-  color: #191718;
-  border: 2px solid #febc1d;
-  --primary-text-color: #191718;
-  --secondary-text-color: #3d3834;
-  --primary-background-color: #fbecc2;
-  --ha-card-background: #fbecc2;
-  --card-background-color: #fbecc2;
+  background: rgba(255, 200, 50, 0.28) !important;
+  border: 1.5px solid rgba(255, 180, 0, 0.85);
+  box-shadow:
+    0 0 18px rgba(255, 180, 0, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.25) !important;
 }
 .glow-shell.alarm ha-card {
-  background-color: #f8d4d0 !important;
-  background-image: none !important;
-  color: #2a1210;
-  border: 1px solid #e06a60;
-  --primary-text-color: #2a1210;
-  --secondary-text-color: #7a403c;
-  --primary-background-color: #f8d4d0;
-  --ha-card-background: #f8d4d0;
-  --card-background-color: #f8d4d0;
+  background: rgba(255, 70, 50, 0.28) !important;
+  border: 1.5px solid rgba(255, 70, 50, 0.85);
+  box-shadow:
+    0 0 18px rgba(255, 70, 50, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.25) !important;
 }
 .header, .auto, .row, .scale {
   display: flex;
