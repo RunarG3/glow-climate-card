@@ -443,11 +443,12 @@ class GlowClimateCard extends HTMLElement {
       });
       const button = document.createElement("button");
       button.type = "button";
-      button.className = on ? "oven-icon on" : "oven-icon";
-      button.setAttribute("aria-label", unavailable ? "Utilgjengelig" : on ? "Slå av ovn" : "Slå på ovn");
+      const cooling = this._isCooling(stateObj);
+      button.className = on ? (cooling ? "oven-icon on cool" : "oven-icon on") : "oven-icon";
+      button.setAttribute("aria-label", unavailable ? "Utilgjengelig" : on ? (cooling ? "Slå av kjøling" : "Slå av ovn") : cooling ? "Slå på kjøling" : "Slå på ovn");
       if (unavailable) button.disabled = true;
       const icon = document.createElement("ha-icon");
-      icon.icon = on ? "mdi:radiator" : "mdi:radiator-off";
+      icon.icon = this._ovenIcon(stateObj, on);
       button.append(icon);
       button.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -456,6 +457,17 @@ class GlowClimateCard extends HTMLElement {
       row.append(name, button);
       this._ovens.append(row);
     }
+  }
+
+  _isCooling(stateObj) {
+    if (!stateObj || domainOf(stateObj.entity_id) !== "climate") return false;
+    const action = stateObj.attributes && stateObj.attributes.hvac_action;
+    return stateObj.state === "cool" || action === "cooling";
+  }
+
+  _ovenIcon(stateObj, on) {
+    if (this._isCooling(stateObj)) return on ? "mdi:snowflake" : "mdi:snowflake-off";
+    return on ? "mdi:radiator" : "mdi:radiator-off";
   }
 
   _mediaBlock() {
@@ -670,6 +682,7 @@ ha-icon.active { color: var(--state-icon-active-color, var(--state-light-active-
   padding: 0;
 }
 .oven-icon.on { color: var(--state-climate-heat-color, #e39a45); }
+.oven-icon.cool { color: var(--state-climate-cool-color, #039be5); }
 .media { margin-top: 6px; }
 .media-title { font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
 .vol-slider {
