@@ -553,9 +553,8 @@ const CARD_STYLE = `
 }
 .glow-shell.motion {
   box-shadow:
-    0 0 0 2px rgba(226, 168, 42, 0.95),
-    0 0 28px 10px rgba(245, 198, 70, 0.72),
-    0 0 64px 22px rgba(245, 186, 40, 0.42);
+    0 0 18px 4px rgba(254, 188, 29, 0.35),
+    0 12px 26px 0 rgba(222, 190, 120, 0.4);
 }
 .glow-shell.alarm {
   box-shadow:
@@ -577,15 +576,15 @@ ha-card {
   box-shadow: var(--ha-card-box-shadow, none) !important;
 }
 .glow-shell.motion ha-card {
-  background-color: #f6e4a4 !important;
+  background-color: #fbecc2 !important;
   background-image: none !important;
-  color: #241e12;
-  border: 1px solid #e2b03a;
-  --primary-text-color: #241e12;
-  --secondary-text-color: #6b5e45;
-  --primary-background-color: #f6e4a4;
-  --ha-card-background: #f6e4a4;
-  --card-background-color: #f6e4a4;
+  color: #191718;
+  border: 2px solid #febc1d;
+  --primary-text-color: #191718;
+  --secondary-text-color: #3d3834;
+  --primary-background-color: #fbecc2;
+  --ha-card-background: #fbecc2;
+  --card-background-color: #fbecc2;
 }
 .glow-shell.alarm ha-card {
   background-color: #f8d4d0 !important;
