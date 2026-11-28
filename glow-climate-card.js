@@ -328,44 +328,50 @@ class GlowClimateCard extends HTMLElement {
   }
 
   _entityRow(entityId, stateObj) {
-    const row = document.createElement("button");
-    row.type = "button";
+    const row = document.createElement("div");
     row.className = "row";
+    const main = document.createElement("button");
+    main.type = "button";
+    main.className = "row-main";
     const icon = document.createElement("ha-icon");
     icon.icon = iconFor(stateObj, entityId);
     const name = document.createElement("span");
     name.className = "row-name";
     name.textContent = (stateObj && stateObj.attributes.friendly_name) || entityId;
-    row.append(icon, name);
+    main.append(icon, name);
+    main.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this._moreInfo(entityId);
+    });
+    row.append(main);
 
     const domain = domainOf(entityId);
     const active = isOn(stateObj);
     if (active) icon.classList.add("active");
 
     if (TOGGLE_DOMAINS.has(domain)) {
-      const toggle = document.createElement("span");
+      const toggle = document.createElement("button");
+      toggle.type = "button";
       toggle.className = active ? "switch on" : "switch";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", active ? "true" : "false");
+      toggle.setAttribute("aria-label", active ? "Slå av" : "Slå på");
       toggle.append(document.createElement("span"));
-      row.append(toggle);
-      row.addEventListener("click", (event) => {
+      toggle.addEventListener("click", (event) => {
         event.stopPropagation();
         this._hass.callService("homeassistant", "toggle", { entity_id: entityId });
       });
+      row.append(toggle);
     } else if (domain === "cover") {
       const value = document.createElement("span");
       value.className = "row-value";
       value.textContent = stateObj && stateObj.state === "open" ? "Åpen" : stateObj && stateObj.state === "opening" ? "Åpner" : stateObj && stateObj.state === "closing" ? "Lukker" : "Lukket";
       row.append(value);
-      row.addEventListener("click", () => {
-        const open = stateObj && (stateObj.state === "open" || stateObj.state === "opening");
-        this._hass.callService("cover", open ? "close_cover" : "open_cover", { entity_id: entityId });
-      });
     } else {
       const value = document.createElement("span");
       value.className = "row-value";
-      value.textContent = stateObj ? this._hass.formatEntityState ? this._hass.formatEntityState(stateObj) : stateObj.state : "utilgjengelig";
+      value.textContent = stateObj ? (this._hass.formatEntityState ? this._hass.formatEntityState(stateObj) : stateObj.state) : "utilgjengelig";
       row.append(value);
-      row.addEventListener("click", () => this._moreInfo(entityId));
     }
     return row;
   }
@@ -416,9 +422,14 @@ class GlowClimateCard extends HTMLElement {
       const on = this._ovenIsOn(stateObj);
       const row = document.createElement("div");
       row.className = "oven-row";
-      const name = document.createElement("span");
-      name.className = "row-name";
+      const name = document.createElement("button");
+      name.type = "button";
+      name.className = "row-name oven-name";
       name.textContent = (stateObj && stateObj.attributes.friendly_name) || entityId;
+      name.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this._moreInfo(entityId);
+      });
       const button = document.createElement("button");
       button.type = "button";
       button.className = on ? "oven-icon on" : "oven-icon";
@@ -542,13 +553,15 @@ const CARD_STYLE = `
 }
 .glow-shell.motion {
   box-shadow:
-    0 0 0 1px rgba(245, 197, 66, 0.8),
-    0 0 12px 0 rgba(245, 197, 66, 0.45);
+    0 0 0 1.5px rgba(226, 168, 42, 0.95),
+    0 8px 18px 0 rgba(214, 150, 28, 0.28),
+    0 0 22px 1px rgba(245, 196, 72, 0.42);
 }
 .glow-shell.alarm {
   box-shadow:
-    0 0 0 1px rgba(226, 59, 59, 0.85),
-    0 0 12px 0 rgba(226, 59, 59, 0.45);
+    0 0 0 1.5px rgba(214, 64, 54, 0.95),
+    0 8px 18px 0 rgba(180, 40, 36, 0.28),
+    0 0 22px 1px rgba(226, 72, 64, 0.4);
 }
 ha-card {
   position: relative;
@@ -587,9 +600,18 @@ ha-card {
 .switch span { width: 20px; height: 20px; border-radius: 999px; background: #fff; display: block; }
 .entities { margin-top: 6px; }
 .row {
-  width: 100%; min-height: 48px; border: 0; background: transparent; color: inherit;
-  display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center;
+  width: 100%; min-height: 48px; color: inherit;
+  display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+  padding: 0;
+}
+.row-main {
+  min-height: 48px; border: 0; background: transparent; color: inherit;
+  display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center;
   text-align: left; cursor: pointer; padding: 0; font: inherit;
+}
+.oven-name {
+  border: 0; background: transparent; color: inherit; font: inherit; font-size: 1rem;
+  text-align: left; cursor: pointer; padding: 0;
 }
 ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); }
 ha-icon.active { color: var(--state-icon-active-color, var(--state-light-active-color, #ffb74d)); }
