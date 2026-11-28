@@ -445,14 +445,14 @@ class GlowClimateCard extends HTMLElement {
       button.type = "button";
       const cooling = this._isCooling(stateObj);
       button.className = on ? (cooling ? "oven-icon on cool" : "oven-icon on") : "oven-icon";
-      button.setAttribute("aria-label", unavailable ? "Utilgjengelig" : on ? (cooling ? "Slå av kjøling" : "Slå av ovn") : cooling ? "Slå på kjøling" : "Slå på ovn");
-      if (unavailable) button.disabled = true;
+      button.setAttribute("aria-label", "Åpne klimameny");
       const icon = document.createElement("ha-icon");
       icon.icon = this._ovenIcon(stateObj, on);
       button.append(icon);
       button.addEventListener("click", (event) => {
         event.stopPropagation();
-        if (!unavailable) this._toggleOven(entityId);
+        const climateId = domainOf(entityId) === "climate" ? entityId : this._config.entity || entityId;
+        this._moreInfo(climateId);
       });
       row.append(name, button);
       this._ovens.append(row);
