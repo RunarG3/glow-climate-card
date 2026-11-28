@@ -93,6 +93,10 @@ function domainOf(entityId) {
   return String(entityId || "").split(".")[0];
 }
 
+function isUnavailable(stateObj) {
+  return !stateObj || stateObj.state === "unavailable" || stateObj.state === "unknown";
+}
+
 function isOn(stateObj) {
   return !!stateObj && ["on", "open", "opening", "unlocked", "heat", "cool", "playing", "triggered"].includes(stateObj.state);
 }
@@ -330,6 +334,8 @@ class GlowClimateCard extends HTMLElement {
   _entityRow(entityId, stateObj) {
     const row = document.createElement("div");
     row.className = "row";
+    const unavailable = isUnavailable(stateObj);
+    if (unavailable) row.classList.add("unavailable");
     const main = document.createElement("button");
     main.type = "button";
     main.className = "row-main";
@@ -346,7 +352,7 @@ class GlowClimateCard extends HTMLElement {
     row.append(main);
 
     const domain = domainOf(entityId);
-    const active = isOn(stateObj);
+    const active = !unavailable && isOn(stateObj);
     if (active) icon.classList.add("active");
 
     if (TOGGLE_DOMAINS.has(domain)) {
@@ -355,22 +361,26 @@ class GlowClimateCard extends HTMLElement {
       toggle.className = active ? "switch on" : "switch";
       toggle.setAttribute("role", "switch");
       toggle.setAttribute("aria-checked", active ? "true" : "false");
-      toggle.setAttribute("aria-label", active ? "Slå av" : "Slå på");
+      toggle.setAttribute("aria-label", unavailable ? "Utilgjengelig" : active ? "Slå av" : "Slå på");
       toggle.append(document.createElement("span"));
-      toggle.addEventListener("click", (event) => {
-        event.stopPropagation();
-        this._hass.callService("homeassistant", "toggle", { entity_id: entityId });
-      });
+      if (unavailable) {
+        toggle.disabled = true;
+      } else {
+        toggle.addEventListener("click", (event) => {
+          event.stopPropagation();
+          this._hass.callService("homeassistant", "toggle", { entity_id: entityId });
+        });
+      }
       row.append(toggle);
     } else if (domain === "cover") {
       const value = document.createElement("span");
       value.className = "row-value";
-      value.textContent = stateObj && stateObj.state === "open" ? "Åpen" : stateObj && stateObj.state === "opening" ? "Åpner" : stateObj && stateObj.state === "closing" ? "Lukker" : "Lukket";
+      value.textContent = unavailable ? "Utilgjengelig" : stateObj && stateObj.state === "open" ? "Åpen" : stateObj && stateObj.state === "opening" ? "Åpner" : stateObj && stateObj.state === "closing" ? "Lukker" : "Lukket";
       row.append(value);
     } else {
       const value = document.createElement("span");
       value.className = "row-value";
-      value.textContent = stateObj ? (this._hass.formatEntityState ? this._hass.formatEntityState(stateObj) : stateObj.state) : "utilgjengelig";
+      value.textContent = unavailable ? "Utilgjengelig" : stateObj ? (this._hass.formatEntityState ? this._hass.formatEntityState(stateObj) : stateObj.state) : "Utilgjengelig";
       row.append(value);
     }
     return row;
@@ -419,9 +429,10 @@ class GlowClimateCard extends HTMLElement {
     this._ovens.replaceChildren();
     for (const entityId of this._ovenIds()) {
       const stateObj = this._hass.states[entityId];
-      const on = this._ovenIsOn(stateObj);
+      const unavailable = isUnavailable(stateObj);
+      const on = !unavailable && this._ovenIsOn(stateObj);
       const row = document.createElement("div");
-      row.className = "oven-row";
+      row.className = unavailable ? "oven-row unavailable" : "oven-row";
       const name = document.createElement("button");
       name.type = "button";
       name.className = "row-name oven-name";
@@ -433,13 +444,14 @@ class GlowClimateCard extends HTMLElement {
       const button = document.createElement("button");
       button.type = "button";
       button.className = on ? "oven-icon on" : "oven-icon";
-      button.setAttribute("aria-label", on ? "Slå av ovn" : "Slå på ovn");
+      button.setAttribute("aria-label", unavailable ? "Utilgjengelig" : on ? "Slå av ovn" : "Slå på ovn");
+      if (unavailable) button.disabled = true;
       const icon = document.createElement("ha-icon");
       icon.icon = on ? "mdi:radiator" : "mdi:radiator-off";
       button.append(icon);
       button.addEventListener("click", (event) => {
         event.stopPropagation();
-        this._toggleOven(entityId);
+        if (!unavailable) this._toggleOven(entityId);
       });
       row.append(name, button);
       this._ovens.append(row);
@@ -616,6 +628,23 @@ ha-card {
 .oven-name {
   border: 0; background: transparent; color: inherit; font: inherit; font-size: 1rem;
   text-align: left; cursor: pointer; padding: 0;
+}
+.row.unavailable,
+.row.unavailable .row-name,
+.row.unavailable ha-icon,
+.oven-row.unavailable,
+.oven-row.unavailable .oven-name,
+.oven-row.unavailable ha-icon {
+  color: var(--disabled-text-color, #9e9e9e);
+}
+.row.unavailable .switch,
+.oven-row.unavailable .oven-icon {
+  background: var(--switch-unchecked-button-color, #e0e0e0);
+  opacity: 0.6;
+  cursor: default;
+}
+.row.unavailable .switch span {
+  background: var(--switch-unchecked-color, #fafafa);
 }
 ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); }
 ha-icon.active { color: var(--state-icon-active-color, var(--state-light-active-color, #ffb74d)); }
