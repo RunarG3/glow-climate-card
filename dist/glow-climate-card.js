@@ -716,14 +716,22 @@ ha-card {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--secondary-text-color);
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
   flex: none;
 }
-.auto-icon.on { color: var(--state-icon-active-color, var(--primary-color)); }
+.auto-icon,
+.auto-icon ha-icon {
+  color: #e53935;
+  --icon-primary-color: #e53935;
+}
+.auto-icon.on,
+.auto-icon.on ha-icon {
+  color: #2e9d4a;
+  --icon-primary-color: #2e9d4a;
+}
 .auto-word { color: var(--secondary-text-color); min-width: 2.4rem; }
 .switch {
   width: 42px; height: 24px; border: 0; border-radius: 999px; padding: 2px;
