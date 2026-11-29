@@ -157,9 +157,13 @@ class GlowClimateCard extends HTMLElement {
 
   _currentTemp(climate) {
     const sensorId = this._config.temperature_entity;
-    const sensor = sensorId && this._hass.states[sensorId];
-    if (sensor && Number.isFinite(Number(sensor.state))) return Number(sensor.state);
-    return climate && climate.attributes.current_temperature;
+    if (sensorId) {
+      const sensor = this._hass.states[sensorId];
+      if (!sensor || isUnavailable(sensor) || !Number.isFinite(Number(sensor.state))) return null;
+      return Number(sensor.state);
+    }
+    const value = climate && climate.attributes.current_temperature;
+    return Number.isFinite(Number(value)) ? Number(value) : null;
   }
 
   _render() {
@@ -310,12 +314,16 @@ class GlowClimateCard extends HTMLElement {
     this._name.textContent = this._config.name || (climate && climate.attributes.friendly_name) || "Klimakort";
     const temp = this._currentTemp(climate);
     if (this._now) {
-      if (Number.isFinite(Number(temp))) {
+      const missingSensor = this._config.temperature_entity && temp == null;
+      if (missingSensor) {
         this._now.hidden = false;
-        this._now.textContent = formatTemp(temp);
-      } else {
+        this._now.textContent = "N/A";
+      } else if (temp == null) {
         this._now.hidden = true;
         this._now.textContent = "";
+      } else {
+        this._now.hidden = false;
+        this._now.textContent = formatTemp(temp);
       }
     }
 
