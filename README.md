@@ -43,6 +43,7 @@ ovens:
   - climate.stue_panelovn
 media_player: media_player.stue
 tv: media_player.tv
+tv_volume: number.stue_tv_volum
 ```
 
 | Felt | Betydning |
@@ -51,8 +52,9 @@ tv: media_player.tv
 | `motion_entity` | Binær sensor. Gul glød, vises ikke. |
 | `temperature_entity` | Valgfri. Overstyrer temperaturen fra klima. |
 | `alarm_entity` / `fire_entity` | Valgfrie. Rød glød, vises ikke. |
-| `automations` | Bryteren øverst slår alle av eller på. |
+| `automations` | Ikonet øverst til venstre slår alle av eller på. |
 | `entities` | Lys, persienner og andre enheter på kortet. |
-| `ovens` | Ovner. Navnet vises, ikonet slår av og på. |
+| `ovens` | Ovner. Navnet vises, ikonet åpner klimamenyen. |
 | `media_player` | Valgfri musikkspiller. Viser sang og volum bare mens den spiller. |
-| `tv` | Valgfri TV. Vises når den er på, med det som spilles eller kilden, volum, og et ikon som åpner TV-menyen. |
+| `tv` | Valgfri TV. Vises når den er på, med det som spilles eller kilden, og et ikon som åpner TV-menyen. |
+| `tv_volume` | Valgfri. Eget volum for TVen (`number`, `input_number` eller en annen mediespiller). Uten dette brukes TV-ens eget volum. |

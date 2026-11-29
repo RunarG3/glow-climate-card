@@ -61,6 +61,14 @@ const SCHEMA = [
   },
   { name: "media_player", selector: { entity: { filter: [{ domain: "media_player" }] } } },
   { name: "tv", selector: { entity: { filter: [{ domain: "media_player" }] } } },
+  {
+    name: "tv_volume",
+    selector: {
+      entity: {
+        filter: [{ domain: "number" }, { domain: "input_number" }, { domain: "media_player" }],
+      },
+    },
+  },
 ];
 
 const LABELS = {
@@ -75,6 +83,7 @@ const LABELS = {
   ovens: "Ovner",
   media_player: "Mediespiller",
   tv: "TV",
+  tv_volume: "TV-volum",
 };
 
 function entityList(value) {
@@ -169,27 +178,23 @@ class GlowClimateCard extends HTMLElement {
 
     const automations = entityList(this._config.automations);
     if (automations.length) {
-      const wrap = document.createElement("div");
-      wrap.className = "auto";
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "switch";
+      button.className = "auto-icon";
       button.setAttribute("role", "switch");
       button.addEventListener("click", (event) => {
         event.stopPropagation();
         this._toggleAutomations(automations);
       });
-      const knob = document.createElement("span");
-      button.append(knob);
-      const word = document.createElement("span");
-      word.className = "auto-word";
-      wrap.append(button, word);
-      header.append(wrap);
+      const icon = document.createElement("ha-icon");
+      icon.icon = "mdi:robot-off";
+      button.append(icon);
+      header.append(button);
       this._autoButton = button;
-      this._autoWord = word;
+      this._autoIcon = icon;
     } else {
       this._autoButton = null;
-      this._autoWord = null;
+      this._autoIcon = null;
     }
 
     const name = document.createElement("div");
@@ -319,7 +324,8 @@ class GlowClimateCard extends HTMLElement {
       const on = ids.length > 0 && ids.every((id) => this._hass.states[id] && this._hass.states[id].state === "on");
       this._autoButton.classList.toggle("on", on);
       this._autoButton.setAttribute("aria-checked", on ? "true" : "false");
-      this._autoWord.textContent = on ? "Auto" : "Av";
+      this._autoButton.setAttribute("aria-label", on ? "Slå av automatisering" : "Slå på automatisering");
+      if (this._autoIcon) this._autoIcon.icon = on ? "mdi:robot" : "mdi:robot-off";
     }
     if (this._slider && climate) {
       this._slider.disabled = climate.state === "off";
@@ -330,7 +336,7 @@ class GlowClimateCard extends HTMLElement {
     if (!this._list) return;
     this._list.replaceChildren();
     for (const entityId of entityList(this._config.entities)) {
-      if (entityId === this._config.entity || entityId === this._config.media_player || entityId === this._config.tv) continue;
+      if (entityId === this._config.entity || entityId === this._config.media_player || entityId === this._config.tv || entityId === this._config.tv_volume) continue;
       if (this._ovenIds().includes(entityId)) continue;
       const stateObj = this._hass.states[entityId];
       this._list.append(this._entityRow(entityId, stateObj));
@@ -519,8 +525,51 @@ class GlowClimateCard extends HTMLElement {
     title.textContent = song ? (artist ? `${artist} — ${song}` : song) : source || stateObj.attributes.friendly_name || "TV";
     head.append(button, title);
     block.append(head);
-    this._volumeSlider(block, entityId, stateObj);
+    if (this._config.tv_volume) this._entityVolumeSlider(block, this._config.tv_volume);
+    else this._volumeSlider(block, entityId, stateObj);
     return block;
+  }
+
+  _entityVolumeSlider(block, entityId) {
+    const stateObj = this._hass.states[entityId];
+    if (!stateObj || isUnavailable(stateObj)) return;
+    const domain = domainOf(entityId);
+    let min = 0;
+    let max = 1;
+    let step = 0.01;
+    let value = Number(stateObj.attributes.volume_level);
+    if (domain !== "media_player") {
+      value = Number(stateObj.state);
+      min = Number(stateObj.attributes.min ?? 0);
+      max = Number(stateObj.attributes.max ?? 100);
+      step = Number(stateObj.attributes.step ?? 1);
+    }
+    if (!Number.isFinite(value)) return;
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.className = "vol-slider";
+    slider.min = String(min);
+    slider.max = String(max);
+    slider.step = String(step);
+    slider.value = String(value);
+    slider.setAttribute("aria-label", "TV-volum");
+    const paint = () => {
+      const span = Number(slider.max) - Number(slider.min) || 1;
+      block.style.setProperty("--vol", `${((Number(slider.value) - Number(slider.min)) / span) * 100}%`);
+    };
+    paint();
+    slider.addEventListener("input", paint);
+    slider.addEventListener("change", () => {
+      const next = Number(slider.value);
+      if (domain === "media_player") {
+        this._hass.callService("media_player", "volume_set", { entity_id: entityId, volume_level: next });
+      } else if (domain === "input_number") {
+        this._hass.callService("input_number", "set_value", { entity_id: entityId, value: next });
+      } else {
+        this._hass.callService("number", "set_value", { entity_id: entityId, value: next });
+      }
+    });
+    block.append(slider);
   }
 
   _volumeSlider(block, entityId, stateObj) {
@@ -661,7 +710,20 @@ ha-card {
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
-.auto { gap: 8px; flex: none; }
+.auto-icon {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--secondary-text-color);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+.auto-icon.on { color: var(--state-icon-active-color, var(--primary-color)); }
 .auto-word { color: var(--secondary-text-color); min-width: 2.4rem; }
 .switch {
   width: 42px; height: 24px; border: 0; border-radius: 999px; padding: 2px;
