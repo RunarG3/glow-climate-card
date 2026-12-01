@@ -545,14 +545,17 @@ class GlowClimateCard extends HTMLElement {
     let min = 0;
     let max = 1;
     let step = 0.01;
-    let value = Number(stateObj.attributes.volume_level);
-    if (domain !== "media_player") {
+    let value = 0;
+    if (domain === "media_player") {
+      const level = Number(stateObj.attributes && stateObj.attributes.volume_level);
+      value = Number.isFinite(level) ? level : 0;
+    } else {
       value = Number(stateObj.state);
       min = Number(stateObj.attributes.min ?? 0);
       max = Number(stateObj.attributes.max ?? 100);
       step = Number(stateObj.attributes.step ?? 1);
+      if (!Number.isFinite(value)) return;
     }
-    if (!Number.isFinite(value)) return;
     const slider = document.createElement("input");
     slider.type = "range";
     slider.className = "vol-slider";
