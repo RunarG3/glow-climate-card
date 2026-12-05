@@ -577,17 +577,19 @@ class GlowClimateCard extends HTMLElement {
     let min = 0;
     let max = 1;
     let step = 0.01;
-    let value = 0;
+    let fallback = 0;
     if (domain === "media_player") {
       const level = Number(stateObj.attributes && stateObj.attributes.volume_level);
-      value = Number.isFinite(level) ? level : 0;
+      fallback = Number.isFinite(level) ? level : 0;
     } else {
-      value = Number(stateObj.state);
+      fallback = Number(stateObj.state);
       min = Number(stateObj.attributes.min ?? 0);
       max = Number(stateObj.attributes.max ?? 100);
       step = Number(stateObj.attributes.step ?? 1);
-      if (!Number.isFinite(value)) return;
+      if (!Number.isFinite(fallback) && !this._hasPendingVolume(entityId)) return;
     }
+    const value = this._pendingOr(entityId, fallback);
+    if (!Number.isFinite(value)) return;
     const slider = document.createElement("input");
     slider.type = "range";
     slider.className = "vol-slider";
@@ -601,9 +603,7 @@ class GlowClimateCard extends HTMLElement {
       block.style.setProperty("--vol", `${((Number(slider.value) - Number(slider.min)) / span) * 100}%`);
     };
     paint();
-    slider.addEventListener("input", paint);
-    slider.addEventListener("change", () => {
-      const next = Number(slider.value);
+    const send = (next) => {
       if (domain === "media_player") {
         this._hass.callService("media_player", "volume_set", { entity_id: entityId, volume_level: next });
       } else if (domain === "input_number") {
@@ -611,12 +611,19 @@ class GlowClimateCard extends HTMLElement {
       } else {
         this._hass.callService("number", "set_value", { entity_id: entityId, value: next });
       }
+    };
+    const schedule = () => this._armVolume(entityId, Number(slider.value), send);
+    slider.addEventListener("input", () => {
+      paint();
+      schedule();
     });
+    slider.addEventListener("change", schedule);
     block.append(slider);
   }
 
   _volumeSlider(block, entityId, stateObj) {
-    const level = Number(stateObj.attributes.volume_level);
+    const reported = Number(stateObj.attributes.volume_level);
+    const level = this._pendingOr(entityId, reported);
     if (!Number.isFinite(level)) return;
     const slider = document.createElement("input");
     slider.type = "range";
@@ -628,14 +635,42 @@ class GlowClimateCard extends HTMLElement {
     slider.setAttribute("aria-label", "Volum");
     const paint = () => block.style.setProperty("--vol", `${Number(slider.value) * 100}%`);
     paint();
-    slider.addEventListener("input", paint);
-    slider.addEventListener("change", () => {
-      this._hass.callService("media_player", "volume_set", {
-        entity_id: entityId,
-        volume_level: Number(slider.value),
+    const schedule = () => {
+      this._armVolume(entityId, Number(slider.value), (next) => {
+        this._hass.callService("media_player", "volume_set", {
+          entity_id: entityId,
+          volume_level: next,
+        });
       });
+    };
+    slider.addEventListener("input", () => {
+      paint();
+      schedule();
     });
+    slider.addEventListener("change", schedule);
     block.append(slider);
+  }
+
+  _hasPendingVolume(entityId) {
+    return !!(this._pendingVolume && Object.prototype.hasOwnProperty.call(this._pendingVolume, entityId));
+  }
+
+  _pendingOr(entityId, fallback) {
+    return this._hasPendingVolume(entityId) ? this._pendingVolume[entityId] : fallback;
+  }
+
+  _armVolume(entityId, value, send) {
+    this._pendingVolume = this._pendingVolume || {};
+    this._volumeTimers = this._volumeTimers || {};
+    this._pendingVolume[entityId] = value;
+    clearTimeout(this._volumeTimers[entityId]);
+    this._volumeTimers[entityId] = setTimeout(() => {
+      delete this._volumeTimers[entityId];
+      const next = this._pendingVolume[entityId];
+      delete this._pendingVolume[entityId];
+      if (next == null || !this._hass) return;
+      send(next);
+    }, 2000);
   }
 
   _toggleOven(entityId) {
