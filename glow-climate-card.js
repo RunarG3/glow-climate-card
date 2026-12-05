@@ -69,6 +69,11 @@ const SCHEMA = [
       },
     },
   },
+  { name: "background_image", selector: { text: {} } },
+  {
+    name: "background_fade",
+    selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } },
+  },
 ];
 
 const LABELS = {
@@ -84,7 +89,17 @@ const LABELS = {
   media_player: "Mediespiller",
   tv: "TV",
   tv_volume: "TV-volum",
+  background_image: "Bakgrunnsbilde",
+  background_fade: "Uttoning",
 };
+
+function safePhoto(value) {
+  const raw = String(value || "").trim();
+  if (!raw || raw.length > 2048) return "";
+  if (/[\u0000-\u001f"'\\()]/.test(raw)) return "";
+  if (!/^(https?:\/\/|\/)/i.test(raw)) return "";
+  return raw;
+}
 
 function entityList(value) {
   if (!value) return [];
@@ -177,6 +192,14 @@ class GlowClimateCard extends HTMLElement {
     const shell = document.createElement("div");
     shell.className = "glow-shell";
     const root = document.createElement("ha-card");
+    const photo = safePhoto(this._config.background_image);
+    if (photo) {
+      root.classList.add("has-photo");
+      const fade = Number(this._config.background_fade);
+      const alpha = Number.isFinite(fade) ? Math.min(100, Math.max(0, fade)) / 100 : 0.75;
+      root.style.setProperty("--photo", `url("${photo}")`);
+      root.style.setProperty("--photo-fade", String(alpha));
+    }
     const header = document.createElement("div");
     header.className = "header";
 
@@ -706,6 +729,36 @@ ha-card {
   box-shadow:
     0 0 18px rgba(255, 70, 50, 0.55),
     0 4px 14px rgba(0, 0, 0, 0.25) !important;
+}
+ha-card.has-photo,
+.glow-shell.motion ha-card.has-photo,
+.glow-shell.alarm ha-card.has-photo {
+  background-color: transparent !important;
+  background-image: var(--photo) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+ha-card.has-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color, #1c1c1f)));
+  opacity: var(--photo-fade, 0.75);
+}
+.glow-shell.motion ha-card.has-photo::before {
+  background: rgba(255, 200, 50, 0.62);
+  opacity: 1;
+}
+.glow-shell.alarm ha-card.has-photo::before {
+  background: rgba(255, 70, 50, 0.55);
+  opacity: 1;
+}
+ha-card > * {
+  position: relative;
+  z-index: 1;
 }
 .header, .auto, .row, .scale {
   display: flex;

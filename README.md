@@ -44,6 +44,8 @@ ovens:
 media_player: media_player.stue
 tv: media_player.tv
 tv_volume: number.stue_tv_volum
+background_image: /local/stue.jpg
+background_fade: 75
 ```
 
 | Felt | Betydning |
@@ -58,3 +60,5 @@ tv_volume: number.stue_tv_volum
 | `media_player` | Valgfri musikkspiller. Viser sang og volum bare mens den spiller. |
 | `tv` | Valgfri TV. Vises når den er på, med det som spilles eller kilden, og et ikon som åpner TV-menyen. |
 | `tv_volume` | Valgfri. Eget volum for TVen (`number`, `input_number` eller en annen mediespiller). Uten dette brukes TV-ens eget volum. |
+| `background_image` | Valgfri. Adresse til et bilde, for eksempel `/local/stue.jpg` eller en `https`-adresse. |
+| `background_fade` | Hvor mye bildet tones ned, 0–100. Standard er 75. |
