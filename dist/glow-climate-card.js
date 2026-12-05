@@ -250,16 +250,24 @@ class GlowClimateCard extends HTMLElement {
       slider.min = String(min);
       slider.max = String(max);
       slider.step = String(step);
+      const scheduleTemp = () => {
+        const temperature = Number(slider.value);
+        clearTimeout(this._tempTimer);
+        this._tempTimer = setTimeout(() => {
+          this._tempTimer = null;
+          if (!this._hass || !this._config.entity) return;
+          this._hass.callService("climate", "set_temperature", {
+            entity_id: this._config.entity,
+            temperature,
+          });
+        }, 2000);
+      };
       slider.addEventListener("input", () => {
         if (this._setpoint) this._setpoint.textContent = formatTemp(slider.value);
         sliderBlock.style.setProperty("--fill", `${((slider.value - min) / (max - min)) * 100}%`);
+        scheduleTemp();
       });
-      slider.addEventListener("change", () => {
-        this._hass.callService("climate", "set_temperature", {
-          entity_id: this._config.entity,
-          temperature: Number(slider.value),
-        });
-      });
+      slider.addEventListener("change", scheduleTemp);
       const scale = document.createElement("div");
       scale.className = "scale";
       const minLabel = document.createElement("span");
@@ -430,6 +438,7 @@ class GlowClimateCard extends HTMLElement {
   }
 
   _updateSlider(climate, min, max) {
+    if (this._tempTimer) return;
     const target = Number(climate.attributes.temperature ?? climate.attributes.current_temperature ?? min);
     if (!this._slider) return;
     this._slider.value = String(target);
