@@ -711,7 +711,18 @@ ha-card {
   display: flex;
   align-items: center;
 }
-.header { gap: 12px; min-height: 56px; margin-bottom: 4px; }
+.header {
+  gap: 12px;
+  min-height: 56px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(285deg, #2b2148 0%, #123246 52%, #3d2914 100%);
+}
+.glow-shell.motion .header,
+.glow-shell.alarm .header {
+  background: linear-gradient(285deg, #d7ebff 0%, #fff4dc 55%, #f6d3be 100%);
+}
 .name {
   font-size: 1.28rem;
   font-weight: 650;
