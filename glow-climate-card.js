@@ -711,22 +711,45 @@ ha-card {
   display: flex;
   align-items: center;
 }
-.header { gap: 12px; min-height: 48px; }
-.name { font-size: 1.15rem; font-weight: 600; line-height: 1.2; min-width: 0; }
+.header { gap: 12px; min-height: 56px; margin-bottom: 4px; }
+.name {
+  font-size: 1.28rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  min-width: 0;
+  color: #f3e2b3;
+}
 .now {
   margin-left: auto;
-  color: var(--primary-text-color);
-  font-size: 1.85rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #ffd7a1;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .name, .now {
+    background-image: linear-gradient(105deg, #f6e7c1 0%, #9fd7ff 58%, #e4c4ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .glow-shell.motion .name,
+  .glow-shell.motion .now,
+  .glow-shell.alarm .name,
+  .glow-shell.alarm .now {
+    background-image: linear-gradient(105deg, #8a4b12 0%, #1d4e78 100%);
+  }
 }
 .auto-icon {
   width: 36px;
   height: 36px;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.06);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -742,6 +765,10 @@ ha-card {
 .auto-icon.on ha-icon {
   color: #2e9d4a;
   --icon-primary-color: #2e9d4a;
+}
+.glow-shell.motion .auto-icon,
+.glow-shell.alarm .auto-icon {
+  background: rgba(0, 0, 0, 0.06);
 }
 .auto-word { color: var(--secondary-text-color); min-width: 2.4rem; }
 .switch {
