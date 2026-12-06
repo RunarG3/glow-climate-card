@@ -262,12 +262,11 @@ class GlowClimateCard extends HTMLElement {
           });
         }, 2000);
       };
-      slider.addEventListener("input", () => {
+      const paintTemp = () => {
         if (this._setpoint) this._setpoint.textContent = formatTemp(slider.value);
-        sliderBlock.style.setProperty("--fill", `${((slider.value - min) / (max - min)) * 100}%`);
-        scheduleTemp();
-      });
-      slider.addEventListener("change", scheduleTemp);
+        sliderBlock.style.setProperty("--fill", `${((Number(slider.value) - min) / (max - min)) * 100}%`);
+      };
+      this._bindVolumeHold(slider, paintTemp, scheduleTemp);
       const scale = document.createElement("div");
       scale.className = "scale";
       const minLabel = document.createElement("span");
@@ -1063,8 +1062,10 @@ ha-icon.active { color: var(--state-icon-active-color, var(--state-light-active-
   background: rgba(255, 255, 255, 0.92);
   cursor: pointer;
 }
-.vol-slider.holding:not(.armed) { opacity: 0.55; }
-.vol-slider.armed { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 2px; }
+.vol-slider.holding:not(.armed),
+.temp-slider.holding:not(.armed) { opacity: 0.55; }
+.vol-slider.armed,
+.temp-slider.armed { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 2px; }
 .slider-block { margin-top: 8px; }
 .scale { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; color: var(--secondary-text-color); }
 .scale span:last-child { justify-self: end; }
