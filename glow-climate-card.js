@@ -612,12 +612,7 @@ class GlowClimateCard extends HTMLElement {
         this._hass.callService("number", "set_value", { entity_id: entityId, value: next });
       }
     };
-    const schedule = () => this._armVolume(entityId, Number(slider.value), send);
-    slider.addEventListener("input", () => {
-      paint();
-      schedule();
-    });
-    slider.addEventListener("change", schedule);
+    this._bindVolumeHold(slider, paint, () => this._armVolume(entityId, Number(slider.value), send));
     block.append(slider);
   }
 
@@ -635,20 +630,68 @@ class GlowClimateCard extends HTMLElement {
     slider.setAttribute("aria-label", "Volum");
     const paint = () => block.style.setProperty("--vol", `${Number(slider.value) * 100}%`);
     paint();
-    const schedule = () => {
+    this._bindVolumeHold(slider, paint, () => {
       this._armVolume(entityId, Number(slider.value), (next) => {
         this._hass.callService("media_player", "volume_set", {
           entity_id: entityId,
           volume_level: next,
         });
       });
+    });
+    block.append(slider);
+  }
+
+  _bindVolumeHold(slider, paint, schedule) {
+    let armed = false;
+    let changed = false;
+    let locked = Number(slider.value);
+    let timer = null;
+    const restore = () => {
+      slider.value = String(locked);
+      paint();
     };
+    slider.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      locked = Number(slider.value);
+      restore();
+      armed = false;
+      changed = false;
+      slider.classList.add("holding");
+      slider.classList.remove("armed");
+      try {
+        slider.setPointerCapture(event.pointerId);
+      } catch (err) {
+        /* pointer capture is optional */
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        armed = true;
+        slider.classList.add("armed");
+      }, 1000);
+    });
+    const end = () => {
+      clearTimeout(timer);
+      if (!armed) restore();
+      else if (changed) schedule();
+      armed = false;
+      changed = false;
+      slider.classList.remove("holding", "armed");
+    };
+    slider.addEventListener("pointerup", end);
+    slider.addEventListener("pointercancel", end);
+    slider.addEventListener("keydown", () => {
+      armed = true;
+    });
     slider.addEventListener("input", () => {
+      if (!armed) {
+        restore();
+        return;
+      }
+      locked = Number(slider.value);
+      changed = true;
       paint();
       schedule();
     });
-    slider.addEventListener("change", schedule);
-    block.append(slider);
   }
 
   _hasPendingVolume(entityId) {
@@ -1020,7 +1063,8 @@ ha-icon.active { color: var(--state-icon-active-color, var(--state-light-active-
   background: rgba(255, 255, 255, 0.92);
   cursor: pointer;
 }
-.temp-slider:disabled { opacity: 0.4; }
+.vol-slider.holding:not(.armed) { opacity: 0.55; }
+.vol-slider.armed { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 2px; }
 .slider-block { margin-top: 8px; }
 .scale { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; color: var(--secondary-text-color); }
 .scale span:last-child { justify-self: end; }
